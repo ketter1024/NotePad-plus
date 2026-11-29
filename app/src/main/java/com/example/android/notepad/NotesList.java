@@ -31,6 +31,7 @@ import android.content.Intent;
 import android.database.Cursor;
 import android.graphics.Typeface;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.text.TextUtils;
 import android.util.Log;
@@ -44,6 +45,7 @@ import android.view.inputmethod.InputMethodManager;
 import android.widget.AbsListView;
 import android.widget.AdapterView;
 import android.widget.EditText;
+import android.widget.ImageView;
 import android.widget.ListView;
 import android.widget.SearchView;
 import android.widget.SimpleCursorAdapter;
@@ -672,6 +674,11 @@ public class NotesList extends ListActivity {
         mSearchView.setIconifiedByDefault(true);
         mSearchView.setSubmitButtonEnabled(false);
 
+        // 【配色修正】导航栏改成浅色后，系统 SearchView 的输入框背景是浅灰、
+        // 但输入文字默认仍取深色主题下的浅色值，导致“浅底浅字”看不清。
+        // 这里统一把输入框、提示语、文字、光标都改成深色系，确保可读。
+        tintSearchView();
+
         searchItem.setActionView(mSearchView);
         searchItem.setOnActionExpandListener(new MenuItem.OnActionExpandListener() {
             @Override
@@ -718,6 +725,68 @@ public class NotesList extends ListActivity {
             searchItem.expandActionView();
             mSearchView.setQuery(mQuery, false);
             mSearchView.clearFocus();
+        }
+    }
+
+    /**
+     * 修正系统 SearchView 的配色，保证任何主题下输入内容都清晰可见。
+     *
+     * <p>背景：导航栏改为浅色后，SearchView 内部的输入框背景是浅色的，
+     * 但输入文字 / 提示语 / 光标仍沿用“深色主题”的浅色值，出现“浅底浅字”。</p>
+     *
+     * <p>做法：按资源 id 取出 SearchView 内部的几个子控件，逐一设置深色前景。</p>
+     */
+    @SuppressWarnings("deprecation")
+    private void tintSearchView() {
+        final int textColor = 0xFF1A1A1A;      // 输入文字：深灰（近黑）
+        final int hintColor = 0xFF8A8A8A;      // 提示语：中灰
+        final int plateColor = 0xFFF0F0F0;     // 输入框背景：浅灰
+
+        // 输入文字与提示语（search_src_text 是 EditText）
+        View srcText = mSearchView.findViewById(
+                mSearchView.getContext().getResources()
+                        .getIdentifier("search_src_text", "id", "android"));
+        if (srcText instanceof TextView) {
+            TextView tv = (TextView) srcText;
+            tv.setTextColor(textColor);
+            tv.setHintTextColor(hintColor);
+            // 光标颜色跟随文字颜色，否则在浅底上几乎看不到光标
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                // 新版系统：直接用 textCursorDrawable 无法设色，这里退化为保持默认
+            }
+        }
+
+        // 输入框背景（search_plate）：用圆角 drawable 替代系统方正灰框，
+        // 同时给输入框本身留出左右内边距，避免文字贴着圆角边缘。
+        View plate = mSearchView.findViewById(
+                mSearchView.getContext().getResources()
+                        .getIdentifier("search_plate", "id", "android"));
+        if (plate != null) {
+            plate.setBackgroundResource(R.drawable.search_plate_bg);
+            int padH = (int) (6 * getResources().getDisplayMetrics().density);
+            int padV = (int) (2 * getResources().getDisplayMetrics().density);
+            plate.setPadding(padH, padV, padH, padV);
+        }
+
+        // 关闭（×）按钮与搜索图标：调成深色，避免在浅底上看不见
+        tintIfPresent("search_close_btn", textColor);
+        tintIfPresent("search_go_btn", textColor);
+        tintIfPresent("search_mag_icon", textColor);
+        tintIfPresent("search_up", textColor);
+    }
+
+    /**
+     * 给 SearchView 内部某个图标着色（存在才处理）。
+     */
+    private void tintIfPresent(String viewId, int color) {
+        int id = mSearchView.getContext().getResources()
+                .getIdentifier(viewId, "id", "android");
+        if (id == 0) {
+            return;
+        }
+        View v = mSearchView.findViewById(id);
+        if (v instanceof ImageView) {
+            ((ImageView) v).setColorFilter(color);
         }
     }
 

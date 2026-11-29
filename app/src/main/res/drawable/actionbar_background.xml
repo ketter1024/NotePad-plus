@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 行为栏背景：纯白底 + 底部 1dp 浅灰分隔线。
+     用 layer-list 画出来，避免依赖主题的 elevation/阴影（Holo 无此能力），
+     同时保证在深色背景主题下依然有一条清晰的分界。 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+    <!-- 底部分隔线 -->
+    <item
+        android:gravity="bottom"
+        android:height="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#FFE0E0E0" />
+        </shape>
+    </item>
+</layer-list>

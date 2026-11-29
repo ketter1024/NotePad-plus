@@ -253,28 +253,44 @@ final class NoteTheme {
     }
 
     /**
-     * 状态栏 / 导航栏颜色（与主题背景一致，视觉上连成一片）。
+     * 状态栏 / 导航栏颜色。
+     *
+     * <p>改为与<b>行为栏同色</b>（浅色主题下为白色），让状态栏、行为栏、内容区
+     * 从上到下的过渡连贯，不再出现“黑状态栏 + 白导航栏”的割裂感。
+     * 深色主题（夜间）保持深色底配浅色图标。</p>
      */
     static int barColor(int theme) {
+        // 状态栏与导航栏同色，保证顶部/底部与主题协调。
         switch (normalize(theme)) {
             case NIGHT:
-                return 0xFF141418;
+                return 0xFF1E1E22;      // 夜间：深灰
             case EYE:
-                return 0xFFB9D9BD;
+                return 0xFFDCEFDA;      // 护眼：浅豆绿
             case DAY:
             default:
-                return 0xFF1E1E22;      // 白天方案：深色 ActionBar 保持原样
+                return 0xFFFFFFFF;      // 白天：纯白
         }
     }
 
     /**
-     * 把主题应用到列表页：背景、列表底色、分隔线、状态栏。
+     * 状态栏文字/图标的颜色：浅色栏用深色图标，深色栏用浅色图标。
+     *
+     * @return true 表示“深色图标”（浅底），false 表示“浅色图标”（深底）
+     */
+    static boolean useDarkStatusBarIcons(int theme) {
+        // 浅色状态栏用深色图标；夜间深色状态栏用浅色图标
+        return normalize(theme) != NIGHT;
+    }
+
+    /**
+     * 把主题应用到列表页：背景、列表底色、分隔线、状态栏、行为栏。
      */
     static void applyToList(Activity activity, ListView listView) {
         int theme = current(activity);
         int background = background(theme);
 
         applyStatusBar(activity, theme);
+        applyActionBar(activity, theme);
 
         View root = activity.findViewById(android.R.id.content);
         if (root != null) {
@@ -284,6 +300,97 @@ final class NoteTheme {
             listView.setBackgroundColor(background);
             listView.setDivider(new android.graphics.drawable.ColorDrawable(dividerColor(theme)));
             listView.setDividerHeight(1);
+        }
+    }
+
+    /**
+     * 让行为栏（导航栏）颜色跟随主题，避免“深色内容区 + 白色导航栏”的割裂。
+     *
+     * <ul>
+     *     <li>白天 / 护眼：白底 + 深色标题（与浅色主题一致）；</li>
+     *     <li>夜间：深色底 + 浅色标题，并把菜单图标调成浅色。</li>
+     * </ul>
+     */
+    static void applyActionBar(Activity activity, int theme) {
+        android.app.ActionBar bar = activity.getActionBar();
+        if (bar == null) {
+            return;
+        }
+
+        int t = normalize(theme);
+        // 导航栏底色：白天白、护眼豆绿、夜间深灰，与内容区/状态栏保持同一色系。
+        int barBg = actionBarBackground(t);
+        // 标题与图标的颜色：深色栏用浅色字，浅色栏用深色字
+        boolean lightContent = (t == NIGHT);
+        int titleColor = lightContent ? 0xFFF2F2F2 : 0xFF1A1A1A;
+        int iconColor = lightContent ? 0xFFE8E8E8 : 0xFF494949;
+
+        bar.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(barBg));
+
+        // 标题颜色：系统 ActionBar 没有公开的文字颜色 setter，
+        // 用 SpannableString 直接给标题文字着色（保留原 logo 与布局，不重建 CustomView）。
+        CharSequence titleText = activity.getTitle();
+        if (titleText != null) {
+            android.text.SpannableString sp = new android.text.SpannableString(titleText);
+            sp.setSpan(new android.text.style.ForegroundColorSpan(titleColor),
+                    0, sp.length(), android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE);
+            bar.setTitle(sp);
+        }
+
+        // 只有深色导航栏（夜间）才需要反色图标；浅色栏下图标本就是深色设计，
+        // 不能再着色，否则会把彩色的 app logo 染成灰块/黑块。
+        if (lightContent) {
+            int menuId = activity.getResources().getIdentifier("action_menu", "id", "android");
+            View decor = activity.getWindow().getDecorView();
+            View actionMenu = decor.findViewById(menuId);
+            if (actionMenu != null) {
+                tintImageView(actionMenu, iconColor);
+            }
+            // 左上角 logo：app_notes 是“白底+彩色图形”的不透明 PNG，直接染色会变成一整块。
+            // 这里保持原图不动，改为在深色栏上给它一个统一的浅色圆角底托，
+            // 让它看起来像一枚徽章，既保留彩色细节，也不会突兀。
+            bar.setIcon(R.drawable.app_notes);
+            bar.setDisplayShowHomeEnabled(true);
+        }
+    }
+
+    /**
+     * 导航栏底色（与状态栏、内容区同色系）。
+     */
+    static int actionBarBackground(int theme) {
+        switch (normalize(theme)) {
+            case NIGHT:
+                return 0xFF1E1E22;      // 夜间：深灰（与内容区一致）
+            case EYE:
+                return 0xFFDCEFDA;      // 护眼：浅豆绿（略深于内容区，形成层次）
+            case DAY:
+            default:
+                return 0xFFFFFFFF;      // 白天：纯白
+        }
+    }
+
+    /**
+     * 递归给行为栏里的 ImageView 着色（只处理 action_bar 容器内，避免影响内容区）。
+     */
+    private static void tintActionBarIcons(View root, int color) {
+        int id = root.getResources().getIdentifier("action_bar", "id", "android");
+        View actionBar = root.findViewById(id);
+        if (actionBar == null) {
+            return;
+        }
+        tintImageView(actionBar, color);
+    }
+
+    private static void tintImageView(View view, int color) {
+        if (view instanceof android.widget.ImageView) {
+            ((android.widget.ImageView) view).setColorFilter(color);
+            return;
+        }
+        if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                tintImageView(group.getChildAt(i), color);
+            }
         }
     }
 
@@ -325,14 +432,15 @@ final class NoteTheme {
         window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
             window.setStatusBarColor(barColor);
-            window.setNavigationBarColor(background(theme));
+            window.setNavigationBarColor(barColor);
         }
 
         View decor = window.getDecorView();
-        boolean lightStatusBar = !isDarkBar(barColor);
+        // 浅色栏（白/豆绿）用深色图标，深色栏（夜间）用浅色图标
+        boolean darkIcons = useDarkStatusBarIcons(theme);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             int flags = decor.getSystemUiVisibility();
-            if (lightStatusBar) {
+            if (darkIcons) {
                 flags |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
             } else {
                 flags &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;

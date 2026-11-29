@@ -2,15 +2,34 @@
 <!-- 全中文界面相关的主题覆盖。
      说明：系统对话框按钮（OK / Cancel）通过 android:button1Text / button2Text 覆盖，
      这两个属性在 public.xml 中并未公开，因此不能写进主题样式（会编译失败）；
-     本项目的所有对话框都已显式使用 R.string.dialog_ok / R.string.dialog_cancel，
-     系统 SearchView 的 “Cancel” 也通过 values-zh 资源覆盖，详见 strings_zh.xml。 -->
+     本项目的所有对话框都已显式使用 R.string.dialog_ok / R.string.dialog_cancel。 -->
 <resources>
 
-    <style name="AppTheme" parent="@android:style/Theme.Holo.Light.DarkActionBar">
+    <!-- 列表页：浅色主题 + 浅色行为栏。
+         原先是 Holo.Light.DarkActionBar（纯黑行为栏，与状态栏连成一片，观感沉重），
+         现改为白底浅色行为栏，标题与图标为深色，更清爽、也更符合 Material 风格。
+         行动栏的具体颜色由 NoteTheme 在运行时按“背景主题”动态设置，
+         这样白天/夜间/护眼三套主题下导航栏都能与内容区协调。 -->
+    <style name="AppTheme" parent="@android:style/Theme.Holo.Light">
+        <item name="android:actionBarStyle">@style/AppActionBar</item>
+    </style>
+
+    <!-- 行为栏：浅色底 + 深色标题/图标，底部一条细分隔线 -->
+    <style name="AppActionBar" parent="@android:style/Widget.Holo.Light.ActionBar.Solid">
+        <item name="android:background">@drawable/actionbar_background</item>
+        <item name="android:titleTextStyle">@style/AppActionBarTitle</item>
+        <item name="android:displayOptions">showHome|showTitle</item>
+    </style>
+
+    <!-- 行为栏标题：深色、略加粗，视觉更清晰 -->
+    <style name="AppActionBarTitle" parent="@android:style/TextAppearance.Holo.Widget.ActionBar.Title">
+        <item name="android:textColor">#FF1A1A1A</item>
+        <item name="android:textSize">19sp</item>
     </style>
 
     <!-- 编辑器：Holo.Light（浅色系统控件），阅读区底色由 NoteTheme 运行时设置 -->
     <style name="EditorTheme" parent="@android:style/Theme.Holo.Light">
+        <item name="android:actionBarStyle">@style/AppActionBar</item>
     </style>
 
     <!-- 标题编辑对话框：Holo.Dialog -->
