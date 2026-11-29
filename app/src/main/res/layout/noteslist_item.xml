@@ -13,13 +13,113 @@
      See the License for the specific language governing permissions and
      limitations under the License.
 -->
+<!--
+    笔记列表条目（扩展功能 A/B/E）：
 
-<TextView xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@android:id/text1"
+      ╭──────────────────────────────────────────╮
+      ││ 标题……                                  │   ← 左侧 4dp 便签色条
+      ││ 时间……            [工作计划] [置顶]        │   ← 标签紧挨着排在时间之后
+      ╰──────────────────────────────────────────╯
+
+    · 左侧 4dp 细色条：便签颜色（仅作标记）
+    · 标题 text1      ：SimpleCursorAdapter 默认绑定
+    · 时间 text2      ：ViewBinder 格式化为“几分钟前 / 11-13 08:21”
+    · 分类标签 / 置顶标签：圆角小标签，**紧跟在时间戳后面**，不再和时间挤在两端
+-->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="?android:attr/listPreferredItemHeight"
-    android:textAppearance="?android:attr/textAppearanceLarge"
-    android:gravity="center_vertical"
-    android:paddingLeft="5dip"
-    android:singleLine="true"
-/>
+    android:layout_height="wrap_content">
+
+    <LinearLayout
+        android:id="@+id/item_container"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:background="@android:color/transparent">
+
+        <!-- 左侧便签色条 -->
+        <View
+            android:id="@+id/color_strip"
+            android:layout_width="4dp"
+            android:layout_height="match_parent"
+            android:background="#3F51B5" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical"
+            android:minHeight="?android:attr/listPreferredItemHeight"
+            android:gravity="center_vertical"
+            android:paddingLeft="14dp"
+            android:paddingRight="14dp"
+            android:paddingTop="10dp"
+            android:paddingBottom="10dp">
+
+            <TextView
+                android:id="@android:id/text1"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textAppearance="?android:attr/textAppearanceMedium"
+                android:singleLine="true"
+                android:ellipsize="end" />
+
+            <!--
+                底行：时间在左，标签在右。
+                  左：时间戳（text2）
+                  右：分类标签 + 置顶标签（依次紧挨，右对齐）
+                中间用 weight=1 的空白撑开，保证两者分居两端、互不挤压。
+            -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:orientation="horizontal"
+                android:gravity="center_vertical">
+
+                <TextView
+                    android:id="@android:id/text2"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:ellipsize="end"
+                    android:textAppearance="?android:attr/textAppearanceSmall" />
+
+                <!-- 弹性空白：把标签推到最右侧 -->
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/category_label"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingLeft="5dp"
+                    android:paddingRight="5dp"
+                    android:paddingTop="0dp"
+                    android:paddingBottom="0dp"
+                    android:textSize="10sp"
+                    android:background="@drawable/tag_background"
+                    android:maxLines="1"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/pin_badge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginLeft="6dp"
+                    android:paddingLeft="5dp"
+                    android:paddingRight="5dp"
+                    android:paddingTop="0dp"
+                    android:paddingBottom="0dp"
+                    android:text="@string/pin_badge"
+                    android:textSize="10sp"
+                    android:background="@drawable/tag_background"
+                    android:maxLines="1"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+</FrameLayout>

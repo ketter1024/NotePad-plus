@@ -5,6 +5,16 @@
           android:alphabeticShortcut='s'
           android:title="@string/menu_save"
           android:showAsAction="ifRoom|withText" />
+    <!--  扩展 A：便签背景色 -->
+    <item android:id="@+id/menu_editor_color"
+          android:icon="@android:drawable/ic_menu_edit"
+          android:title="@string/menu_color"
+          android:showAsAction="ifRoom" />
+    <!--  扩展 B：笔记分类 -->
+    <item android:id="@+id/menu_editor_category"
+          android:icon="@android:drawable/ic_menu_view"
+          android:title="@string/menu_category"
+          android:showAsAction="ifRoom" />
     <item android:id="@+id/menu_revert"
           android:icon="@drawable/ic_menu_revert"
           android:title="@string/menu_revert" />

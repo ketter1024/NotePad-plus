@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 全中文界面相关的主题覆盖。
+     说明：系统对话框按钮（OK / Cancel）通过 android:button1Text / button2Text 覆盖，
+     这两个属性在 public.xml 中并未公开，因此不能写进主题样式（会编译失败）；
+     本项目的所有对话框都已显式使用 R.string.dialog_ok / R.string.dialog_cancel，
+     系统 SearchView 的 “Cancel” 也通过 values-zh 资源覆盖，详见 strings_zh.xml。 -->
+<resources>
+
+    <style name="AppTheme" parent="@android:style/Theme.Holo.Light.DarkActionBar">
+    </style>
+
+    <!-- 编辑器：Holo.Light（浅色系统控件），阅读区底色由 NoteTheme 运行时设置 -->
+    <style name="EditorTheme" parent="@android:style/Theme.Holo.Light">
+    </style>
+
+    <!-- 标题编辑对话框：Holo.Dialog -->
+    <style name="EditorDialogTheme" parent="@android:style/Theme.Holo.Dialog">
+    </style>
+
+</resources>

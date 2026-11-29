@@ -38,7 +38,12 @@ import android.util.Log;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
+import android.view.View;
 import android.widget.EditText;
+import android.widget.TextView;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * This Activity handles "editing" a note, where editing is responding to
@@ -62,7 +67,11 @@ public class NoteEditor extends Activity {
         new String[] {
             NotePad.Notes._ID,
             NotePad.Notes.COLUMN_NAME_TITLE,
-            NotePad.Notes.COLUMN_NAME_NOTE
+            NotePad.Notes.COLUMN_NAME_NOTE,
+            // 【扩展 A/B】编辑器需要知道便签颜色与分类才能正确展示工具栏状态
+            NotePad.Notes.COLUMN_NAME_COLOR,
+            NotePad.Notes.COLUMN_NAME_CATEGORY,
+            NotePad.Notes.COLUMN_NAME_PINNED
     };
 
     // A label for the saved state of the activity
@@ -79,6 +88,12 @@ public class NoteEditor extends Activity {
     private Cursor mCursor;
     private EditText mText;
     private String mOriginalContent;
+
+    /** 【扩展 A】当前便签颜色下标 */
+    private int mColorIndex = NotePad.Notes.COLOR_DEFAULT;
+
+    /** 【扩展 B】当前笔记分类 */
+    private String mCategory = NotePad.Notes.CATEGORY_NONE;
 
     /**
      * Defines a custom EditText View that draws lines between each line of text that is displayed.
@@ -297,6 +312,9 @@ public class NoteEditor extends Activity {
                 mOriginalContent = note;
             }
 
+            // 【扩展 A/B】同步颜色与分类，并刷新编辑区背景与分类标签
+            syncDecorationsFromCursor();
+
         /*
          * Something is wrong. The Cursor should always contain data. Report an error in the
          * note.
@@ -305,6 +323,95 @@ public class NoteEditor extends Activity {
             setTitle(getText(R.string.error_title));
             mText.setText(getText(R.string.error_message));
         }
+    }
+
+    /**
+     * 【扩展 A/B】从游标读出颜色与分类，应用到编辑区背景与分类标签。
+     */
+    private void syncDecorationsFromCursor() {
+        int colorIndex = mCursor.getColumnIndex(NotePad.Notes.COLUMN_NAME_COLOR);
+        if (colorIndex >= 0 && !mCursor.isNull(colorIndex)) {
+            mColorIndex = NoteColors.normalize(mCursor.getInt(colorIndex));
+        }
+        int categoryIndex = mCursor.getColumnIndex(NotePad.Notes.COLUMN_NAME_CATEGORY);
+        if (categoryIndex >= 0 && !mCursor.isNull(categoryIndex)) {
+            String category = mCursor.getString(categoryIndex);
+            mCategory = category == null ? NotePad.Notes.CATEGORY_NONE : category;
+        }
+        applyColor(mColorIndex);
+        invalidateOptionsMenu();
+    }
+
+    /**
+     * 【扩展 A/C】刷新编辑页外观：阅读背景跟随“背景主题”，便签颜色只体现在顶部色条。
+     *
+     * <p>关键设计：<b>编辑区背景 = 当前主题背景</b>（白天 / 夜间 / 护眼），
+     * 不使用便签颜色。便签颜色仅用于列表页区分笔记，以及在编辑页顶部
+     * 用一条 4dp 色条提示“这条笔记在列表里是什么颜色”。</p>
+     */
+    private void applyColor(int colorIndex) {
+        NoteTheme.applyToEditor(this,
+                findViewById(R.id.note_editor_root),
+                mText,
+                null);
+
+        View strip = findViewById(R.id.editor_color_strip);
+        if (strip != null) {
+            int theme = NoteTheme.current(this);
+            strip.setBackgroundColor(colorIndex == NotePad.Notes.COLOR_DEFAULT
+                    ? NoteTheme.dividerColor(theme)
+                    : NoteColors.accent(this, colorIndex));
+        }
+    }
+
+    /**
+     * 【扩展 A】弹出调色板并立即生效（保存时再写库）。
+     */
+    private void pickColor() {
+        NoteColorPicker.show(this, mColorIndex, new NoteColorPicker.OnColorPickedListener() {
+            @Override
+            public void onColorPicked(int colorIndex) {
+                mColorIndex = colorIndex;
+                applyColor(colorIndex);
+            }
+        });
+    }
+
+    /**
+     * 【扩展 B】选择分类（含“未分类”与全部已有分类）。
+     */
+    private void pickCategory() {
+        final List<String> categories = NoteCategoryStore.loadCategories(this);
+        final List<String> values = new ArrayList<String>();
+        final List<String> names = new ArrayList<String>();
+        names.add(getString(R.string.category_none));
+        values.add(NotePad.Notes.CATEGORY_NONE);
+        for (String category : categories) {
+            names.add(category);
+            values.add(category);
+        }
+
+        int checked = 0;
+        for (int i = 0; i < values.size(); i++) {
+            if (values.get(i).equals(mCategory == null ? "" : mCategory)) {
+                checked = i;
+                break;
+            }
+        }
+
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.category_title)
+                .setSingleChoiceItems(names.toArray(new String[0]), checked,
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                mCategory = values.get(which);
+                                invalidateOptionsMenu();
+                                dialog.dismiss();
+                            }
+                        })
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .show();
     }
 
     /**
@@ -405,6 +512,12 @@ public class NoteEditor extends Activity {
                     new ComponentName(this, NoteEditor.class), null, intent, 0, null);
         }
 
+        // 【扩展 A】菜单里直接显示当前颜色名称，用户不用点开调色板也能知道选中了什么
+        MenuItem colorItem = menu.findItem(R.id.menu_editor_color);
+        if (colorItem != null) {
+            colorItem.setTitle(getString(R.string.color_label, NoteColors.name(this, mColorIndex)));
+        }
+
         return super.onCreateOptionsMenu(menu);
     }
 
@@ -444,6 +557,12 @@ public class NoteEditor extends Activity {
             finish();
         } else if (id == R.id.menu_revert) {
             cancelNote();
+        } else if (id == R.id.menu_editor_color) {
+            // 【扩展 A】更换便签颜色（立即预览，保存时写库）
+            pickColor();
+        } else if (id == R.id.menu_editor_category) {
+            // 【扩展 B】选择分类
+            pickCategory();
         }
         return super.onOptionsItemSelected(item);
     }
@@ -557,6 +676,11 @@ public class NoteEditor extends Activity {
 
         // This puts the desired notes text into the map.
         values.put(NotePad.Notes.COLUMN_NAME_NOTE, text);
+
+        // 【扩展 A/B】把颜色与分类一并写回数据库
+        values.put(NotePad.Notes.COLUMN_NAME_COLOR, mColorIndex);
+        values.put(NotePad.Notes.COLUMN_NAME_CATEGORY,
+                mCategory == null ? NotePad.Notes.CATEGORY_NONE : mCategory);
 
         /*
          * Updates the provider with the new values in the map. The ListView is updated

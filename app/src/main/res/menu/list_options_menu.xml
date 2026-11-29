@@ -6,10 +6,39 @@
           android:title="@string/menu_add"
           android:alphabeticShortcut='a'
           android:showAsAction="always" />
+    <!--  搜索（基本功能二）：actionView 由 NotesList#setupSearch() 在代码中挂载 SearchView
+          （系统 Holo ActionBar 不解析 app:actionViewClass，所以这里不声明 actionViewClass）。 -->
+    <item android:id="@+id/menu_search"
+          android:title="@string/menu_search"
+          android:icon="@android:drawable/ic_menu_search"
+          android:alphabeticShortcut='f'
+          android:showAsAction="always|collapseActionView" />
+    <!--  扩展 E：排序方式（修改时间 / 创建时间 / 标题 / 颜色 / 自定义） -->
+    <item android:id="@+id/menu_sort"
+          android:title="@string/menu_sort"
+          android:icon="@android:drawable/ic_menu_sort_by_size"
+          android:alphabeticShortcut='s'
+          android:showAsAction="ifRoom" />
+    <!--  扩展 B：按分类筛选 -->
+    <item android:id="@+id/menu_category"
+          android:title="@string/menu_category"
+          android:icon="@android:drawable/ic_menu_view"
+          android:showAsAction="ifRoom" />
+    <!--  扩展 C：显示设置（斑马纹开关） -->
+    <item android:id="@+id/menu_display"
+          android:title="@string/menu_display"
+          android:icon="@android:drawable/ic_menu_preferences"
+          android:showAsAction="never" />
+    <!--  扩展 C：阅读背景主题（白天 / 夜间 / 护眼） -->
+    <item android:id="@+id/menu_theme"
+          android:title="@string/menu_theme"
+          android:icon="@android:drawable/ic_menu_gallery"
+          android:showAsAction="ifRoom" />
     <!--  If there is currently data in the clipboard, this adds a PASTE menu item to the menu
           so that the user can paste in the data.. -->
     <item android:id="@+id/menu_paste"
           android:icon="@drawable/ic_menu_compose"
           android:title="@string/menu_paste"
-          android:alphabeticShortcut='p' />
+          android:alphabeticShortcut='p'
+          android:showAsAction="never" />
 </menu>

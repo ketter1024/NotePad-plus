@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 覆盖系统 SearchView 自带的英文文案（该控件的 “Cancel” 来自系统资源，
+     不会走应用内的 strings.xml），保证搜索框也是全中文。
+     其余界面文案统一在 values/strings.xml 中维护。 -->
+<resources>
+    <string name="cancel">取消</string>
+    <string name="clear">清除</string>
+    <string name="search_go">搜索</string>
+</resources>

@@ -14,30 +14,110 @@
      limitations under the License.
 -->
 
+<!-- 全中文界面：系统自带的对话框按钮（取消/确定）通过 Theme 覆盖，见 values/themes.xml -->
 <resources>
-    <string name="app_name">NotePad</string>
-    <string name="live_folder_name">Notes</string>
+    <string name="app_name">记事本</string>
+    <string name="live_folder_name">笔记</string>
 
-    <string name="title_edit_title">Note title:</string>
-    <string name="title_create">New note</string>
-    <string name="title_edit">Edit: %1$s</string>
-    <string name="title_notes_list">Notes</string>
+    <string name="title_edit_title">笔记标题</string>
+    <string name="title_create">新建笔记</string>
+    <string name="title_edit">编辑：%1$s</string>
+    <string name="title_notes_list">全部笔记</string>
 
-    <string name="menu_add">New note</string>
-    <string name="menu_save">Save</string>
-    <string name="menu_delete">Delete</string>
-    <string name="menu_open">Open</string>
-    <string name="menu_revert">Revert changes</string>
-    <string name="menu_copy">Copy</string>
-    <string name="menu_paste">Paste</string>
+    <string name="menu_add">新建笔记</string>
+    <string name="menu_save">保存</string>
+    <string name="menu_delete">删除</string>
+    <string name="menu_open">打开</string>
+    <string name="menu_revert">撤销修改</string>
+    <string name="menu_copy">复制</string>
+    <string name="menu_paste">粘贴</string>
 
-    <string name="button_ok">OK</string>
-    <string name="text_title">Title:</string>
+    <string name="button_ok">确定</string>
+    <string name="text_title">标题：</string>
 
-    <string name="resolve_edit">Edit note</string>
-    <string name="resolve_title">Edit title</string>
+    <string name="resolve_edit">编辑笔记</string>
+    <string name="resolve_title">编辑标题</string>
 
-    <string name="error_title">Error</string>
-    <string name="error_message">Error loading note</string>
-    <string name="nothing_to_save">There is nothing to save</string>
+    <string name="error_title">出错了</string>
+    <string name="error_message">笔记加载失败</string>
+    <string name="nothing_to_save">没有可保存的内容</string>
+
+    <!-- 笔记查询（基本功能二） -->
+    <string name="menu_search">搜索</string>
+    <string name="search_hint">搜索标题或正文…</string>
+    <string name="search_no_result">没有找到与“%1$s”相关的笔记</string>
+    <string name="list_empty">还没有笔记，点右上角“新建笔记”写一条吧</string>
+
+    <!-- 笔记时间戳（基本功能一） -->
+    <string name="note_time_created">创建于 %1$s</string>
+    <string name="note_time_modified">修改于 %1$s</string>
+
+    <!-- ===== 扩展功能 A：彩色便签 ===== -->
+    <string name="menu_color">便签颜色</string>
+    <string name="color_picker_title">选择便签颜色</string>
+    <string name="color_picker_tip">便签颜色用于列表页区分笔记，不会改变阅读背景</string>
+    <string name="color_label">便签颜色：%1$s</string>
+    <string name="color_default">默认</string>
+    <string name="color_yellow">明黄</string>
+    <string name="color_orange">橙色</string>
+    <string name="color_pink">粉色</string>
+    <string name="color_purple">紫色</string>
+    <string name="color_green">绿色</string>
+    <string name="color_blue">蓝色</string>
+    <string name="color_cyan">青色</string>
+    <string name="color_brown">棕灰</string>
+    <string name="color_coral">珊瑚</string>
+
+    <!-- ===== 扩展功能 B：笔记分类 ===== -->
+    <string name="menu_category">笔记分类</string>
+    <string name="category_title">选择分类</string>
+    <string name="category_none">未分类</string>
+    <string name="category_all">全部分类</string>
+    <string name="category_manage">管理分类…</string>
+    <string name="category_custom_hint">输入新分类名</string>
+    <string name="category_new">新建分类</string>
+    <string name="category_delete">删除分类</string>
+    <string name="category_delete_confirm">确定删除分类“%1$s”？（已有笔记的内容不会受影响）</string>
+    <string name="category_deleted">已删除分类 %1$s</string>
+    <string name="category_builtin_cannot_delete">内置分类不能删除</string>
+    <string name="category_created">已创建分类 %1$s</string>
+    <string name="category_exists">分类 %1$s 已存在</string>
+    <string name="category_filter_prefix">分类：%1$s</string>
+    <string name="category_list_title">全部分类</string>
+
+    <!-- ===== 扩展功能 E：排序与置顶 ===== -->
+    <string name="menu_sort">排序方式</string>
+    <string name="sort_title">排序方式</string>
+    <string name="sort_modified">按修改时间（新 → 旧）</string>
+    <string name="sort_created">按创建时间（新 → 旧）</string>
+    <string name="sort_title_az">按标题（A → Z）</string>
+    <string name="sort_custom">自定义顺序</string>
+    <string name="sort_by_prefix">排序：%1$s</string>
+    <string name="context_pin">置顶</string>
+    <string name="context_unpin">取消置顶</string>
+    <string name="note_pinned">已置顶</string>
+    <string name="note_unpinned">已取消置顶</string>
+    <string name="pin_badge">置顶</string>
+
+    <!-- ===== 扩展功能 C：主题背景（白天 / 夜间 / 护眼） ===== -->
+    <string name="menu_theme">背景主题</string>
+    <string name="theme_title">背景主题</string>
+    <string name="theme_day">白天模式</string>
+    <string name="theme_night">夜间模式</string>
+    <string name="theme_eye">护眼模式</string>
+    <string name="theme_day_tip">浅色白底，适合明亮环境</string>
+    <string name="theme_night_tip">深色底，弱光下不刺眼</string>
+    <string name="theme_eye_tip">豆沙绿底，长时间阅读更舒适</string>
+    <string name="theme_by_prefix">主题：%1$s</string>
+    <string name="theme_changed">已切换为%1$s</string>
+
+    <!-- ===== 显示设置 ===== -->
+    <string name="menu_display">显示设置</string>
+    <string name="display_settings">显示设置</string>
+    <string name="zebra_rows">列表隔行变色（一浅一深，便于查找）</string>
+    <string name="zebra_on">已开启隔行变色</string>
+    <string name="zebra_off">已关闭隔行变色</string>
+
+    <string name="dialog_cancel">取消</string>
+    <string name="dialog_ok">确定</string>
 </resources>

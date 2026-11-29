@@ -2,22 +2,48 @@ apply plugin: 'com.android.application'
 
 android {
     namespace 'com.example.android.notepad'
-    compileSdkVersion 23
-    buildToolsVersion "23.0.1"
+    compileSdk 34
 
     defaultConfig {
         applicationId "com.example.android.notepad"
-        minSdkVersion 11
-        targetSdkVersion 23
+        minSdk 21
+        targetSdk 34
+        versionCode 1
+        versionName "1.0"
 
-        testApplicationId "com.example.android.notepad.tests"
-        testInstrumentationRunner "android.test.InstrumentationTestRunner"
+        testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.txt'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_11
+        targetCompatibility JavaVersion.VERSION_11
+    }
+}
+
+dependencies {
+    // 基本功能二使用 androidx.appcompat.widget.SearchView（原 android.widget.SearchView 已废弃）
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+}
+
+// kotlin-stdlib-jdk7/jdk8 从 1.8 起已并入 kotlin-stdlib，如被传递依赖带入会导致 duplicate class，
+// 这里统一替换为单一 stdlib 版本。
+configurations.configureEach {
+    resolutionStrategy {
+        force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+        eachDependency { details ->
+            if (details.requested.group == 'org.jetbrains.kotlin'
+                    && (details.requested.name == 'kotlin-stdlib-jdk7'
+                    || details.requested.name == 'kotlin-stdlib-jdk8')) {
+                // 1.8 起 jdk7/jdk8 的类已并入主 stdlib，替换为空实现即可消除重复类
+                details.useTarget 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+            }
         }
     }
 }

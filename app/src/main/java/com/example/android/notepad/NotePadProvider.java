@@ -63,7 +63,8 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
     /**
      * The database version
      */
-    private static final int DATABASE_VERSION = 2;
+    // v2 -> v3：新增 pinned / sort_order（排序置顶）、category（分类）、color（彩色便签）四列
+    private static final int DATABASE_VERSION = 3;
 
     /**
      * A projection map used to select columns from the database
@@ -156,6 +157,16 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
                 NotePad.Notes.COLUMN_NAME_MODIFICATION_DATE,
                 NotePad.Notes.COLUMN_NAME_MODIFICATION_DATE);
 
+        // 【扩展】置顶标记 / 手工排序序号 / 分类 / 背景色。
+        // SQLiteQueryBuilder 设置了 projection map 后只放行这里登记过的列，
+        // 漏掉任何一列都会让 SELECT 直接抛 "no such column"。
+        sNotesProjectionMap.put(NotePad.Notes.COLUMN_NAME_PINNED, NotePad.Notes.COLUMN_NAME_PINNED);
+        sNotesProjectionMap.put(NotePad.Notes.COLUMN_NAME_SORT_ORDER,
+                NotePad.Notes.COLUMN_NAME_SORT_ORDER);
+        sNotesProjectionMap.put(NotePad.Notes.COLUMN_NAME_CATEGORY,
+                NotePad.Notes.COLUMN_NAME_CATEGORY);
+        sNotesProjectionMap.put(NotePad.Notes.COLUMN_NAME_COLOR, NotePad.Notes.COLUMN_NAME_COLOR);
+
         /*
          * Creates an initializes a projection map for handling Live Folders
          */
@@ -196,29 +207,66 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
                    + NotePad.Notes.COLUMN_NAME_TITLE + " TEXT,"
                    + NotePad.Notes.COLUMN_NAME_NOTE + " TEXT,"
                    + NotePad.Notes.COLUMN_NAME_CREATE_DATE + " INTEGER,"
-                   + NotePad.Notes.COLUMN_NAME_MODIFICATION_DATE + " INTEGER"
+                   + NotePad.Notes.COLUMN_NAME_MODIFICATION_DATE + " INTEGER,"
+                   // 【扩展】置顶（0/1）、手工排序序号、分类名、背景色下标
+                   + NotePad.Notes.COLUMN_NAME_PINNED + " INTEGER NOT NULL DEFAULT 0,"
+                   + NotePad.Notes.COLUMN_NAME_SORT_ORDER + " INTEGER NOT NULL DEFAULT 0,"
+                   + NotePad.Notes.COLUMN_NAME_CATEGORY + " TEXT NOT NULL DEFAULT '',"
+                   + NotePad.Notes.COLUMN_NAME_COLOR + " INTEGER NOT NULL DEFAULT 0"
                    + ");");
        }
 
        /**
+        * 数据库升级。
         *
-        * Demonstrates that the provider must consider what happens when the
-        * underlying datastore is changed. In this sample, the database is upgraded the database
-        * by destroying the existing data.
-        * A real application should upgrade the database in place.
+        * <p>早期示例的做法是 DROP TABLE 重建（数据全部丢失）。这里改成
+        * <b>原地升级</b>：用 ALTER TABLE 逐列添加新字段，已有笔记的内容、标题、
+        * 创建时间全部保留，新字段使用带 DEFAULT 的默认值。</p>
         */
        @Override
        public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+           Log.i(TAG, "Upgrading database from version " + oldVersion + " to " + newVersion);
 
-           // Logs that the database is being upgraded
-           Log.w(TAG, "Upgrading database from version " + oldVersion + " to "
-                   + newVersion + ", which will destroy all old data");
+           if (oldVersion < 3) {
+               // 逐列添加，避免任何一列已经存在时整条 ALTER 失败
+               addColumnIfMissing(db, NotePad.Notes.COLUMN_NAME_PINNED,
+                       "INTEGER NOT NULL DEFAULT 0");
+               addColumnIfMissing(db, NotePad.Notes.COLUMN_NAME_SORT_ORDER,
+                       "INTEGER NOT NULL DEFAULT 0");
+               addColumnIfMissing(db, NotePad.Notes.COLUMN_NAME_CATEGORY,
+                       "TEXT NOT NULL DEFAULT ''");
+               addColumnIfMissing(db, NotePad.Notes.COLUMN_NAME_COLOR,
+                       "INTEGER NOT NULL DEFAULT 0");
+           }
+       }
 
-           // Kills the table and existing data
-           db.execSQL("DROP TABLE IF EXISTS notes");
+       /**
+        * 若列不存在则添加，兼容“部分用户从更旧版本直接升级”的情况。
+        */
+       private void addColumnIfMissing(SQLiteDatabase db, String column, String typeAndDefault) {
+           if (hasColumn(db, NotePad.Notes.TABLE_NAME, column)) {
+               return;
+           }
+           db.execSQL("ALTER TABLE " + NotePad.Notes.TABLE_NAME
+                   + " ADD COLUMN " + column + " " + typeAndDefault);
+       }
 
-           // Recreates the database with a new version
-           onCreate(db);
+       /**
+        * 判断表中是否已有指定列（PRAGMA table_info）。
+        */
+       private boolean hasColumn(SQLiteDatabase db, String table, String column) {
+           Cursor cursor = db.rawQuery("PRAGMA table_info(" + table + ")", null);
+           try {
+               int nameIndex = cursor.getColumnIndex("name");
+               while (cursor.moveToNext()) {
+                   if (column.equals(cursor.getString(nameIndex))) {
+                       return true;
+                   }
+               }
+           } finally {
+               cursor.close();
+           }
+           return false;
        }
    }
 
@@ -540,6 +588,17 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
             values.put(NotePad.Notes.COLUMN_NAME_NOTE, "");
         }
 
+        // 【扩展】新字段的缺省值：不置顶、未分类、默认配色、追加到自定义顺序末尾
+        if (!values.containsKey(NotePad.Notes.COLUMN_NAME_PINNED)) {
+            values.put(NotePad.Notes.COLUMN_NAME_PINNED, NotePad.Notes.PINNED_FALSE);
+        }
+        if (!values.containsKey(NotePad.Notes.COLUMN_NAME_CATEGORY)) {
+            values.put(NotePad.Notes.COLUMN_NAME_CATEGORY, NotePad.Notes.CATEGORY_NONE);
+        }
+        if (!values.containsKey(NotePad.Notes.COLUMN_NAME_COLOR)) {
+            values.put(NotePad.Notes.COLUMN_NAME_COLOR, NotePad.Notes.COLOR_DEFAULT);
+        }
+
         // Opens the database object in "write" mode.
         SQLiteDatabase db = mOpenHelper.getWritableDatabase();
 
@@ -557,13 +616,59 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
             // Creates a URI with the note ID pattern and the new row ID appended to it.
             Uri noteUri = ContentUris.withAppendedId(NotePad.Notes.CONTENT_ID_URI_BASE, rowId);
 
+            // 记录在“自定义排序”中的位置：追加到末尾，保证新笔记顺序稳定
+            assignSortOrderIfNeeded(db, rowId);
+
             // Notifies observers registered against this provider that the data changed.
+            // 注意：除了单条 URI，还要通知整表 URI——列表页监听的是 CONTENT_URI，
+            // 只通知单条的话列表不会刷新。
             getContext().getContentResolver().notifyChange(noteUri, null);
+            getContext().getContentResolver().notifyChange(uri, null);
             return noteUri;
         }
 
         // If the insert didn't succeed, then the rowID is <= 0. Throws an exception.
         throw new SQLException("Failed to insert row into " + uri);
+    }
+
+    /**
+     * 为新插入的笔记分配“自定义排序”序号（当前最大值 + 1）。
+     *
+     * <p>只在调用方没有显式指定 sort_order 时生效，避免覆盖客户端的意图。</p>
+     */
+    private void assignSortOrderIfNeeded(SQLiteDatabase db, long rowId) {
+        Cursor cursor = db.rawQuery(
+                "SELECT " + NotePad.Notes.COLUMN_NAME_SORT_ORDER
+                        + " FROM " + NotePad.Notes.TABLE_NAME
+                        + " WHERE " + NotePad.Notes._ID + " = ?",
+                new String[] { String.valueOf(rowId) });
+        try {
+            // 调用方已指定非 0 序号时保持不变
+            if (cursor.moveToFirst() && cursor.getInt(0) != 0) {
+                return;
+            }
+        } finally {
+            cursor.close();
+        }
+
+        ContentValues values = new ContentValues(1);
+        values.put(NotePad.Notes.COLUMN_NAME_SORT_ORDER, nextSortOrder(db));
+        db.update(NotePad.Notes.TABLE_NAME, values,
+                NotePad.Notes._ID + " = ?", new String[] { String.valueOf(rowId) });
+    }
+
+    /**
+     * 计算下一个可用的排序序号。
+     */
+    private int nextSortOrder(SQLiteDatabase db) {
+        Cursor cursor = db.rawQuery(
+                "SELECT IFNULL(MAX(" + NotePad.Notes.COLUMN_NAME_SORT_ORDER + "), 0) + 1"
+                        + " FROM " + NotePad.Notes.TABLE_NAME, null);
+        try {
+            return cursor.moveToFirst() ? cursor.getInt(0) : 1;
+        } finally {
+            cursor.close();
+        }
     }
 
     /**
@@ -640,6 +745,11 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
          * and observers that have registered themselves for the provider are notified.
          */
         getContext().getContentResolver().notifyChange(uri, null);
+
+        // 删除的是单条笔记时，列表界面监听的仍是整表 URI，这里补一次通知
+        if (sUriMatcher.match(uri) == NOTE_ID) {
+            getContext().getContentResolver().notifyChange(NotePad.Notes.CONTENT_URI, null);
+        }
 
         // Returns the number of rows deleted.
         return count;
@@ -733,6 +843,11 @@ public class NotePadProvider extends ContentProvider implements PipeDataWriter<C
          * and observers that have registered themselves for the provider are notified.
          */
         getContext().getContentResolver().notifyChange(uri, null);
+
+        // 更新的是单条笔记时，同样要通知整表 URI，列表页才能立刻刷新标题、颜色、置顶状态等
+        if (sUriMatcher.match(uri) == NOTE_ID) {
+            getContext().getContentResolver().notifyChange(NotePad.Notes.CONTENT_URI, null);
+        }
 
         // Returns the number of rows updated.
         return count;

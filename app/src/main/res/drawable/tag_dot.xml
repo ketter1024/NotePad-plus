@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    便签颜色的圆点（分类标签前的小圆点，用于表示“这条笔记在列表里是什么颜色”）。
+    具体颜色在代码里用 tint 设置。
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#FFBDBDBD" />
+    <size
+        android:width="8dp"
+        android:height="8dp" />
+</shape>
