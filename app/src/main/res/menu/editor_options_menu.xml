@@ -15,6 +15,11 @@
           android:icon="@android:drawable/ic_menu_view"
           android:title="@string/menu_category"
           android:showAsAction="ifRoom" />
+    <!--  扩展 C：阅读背景主题，编辑页内直接切换（不必退回列表页） -->
+    <item android:id="@+id/menu_editor_theme"
+          android:icon="@android:drawable/ic_menu_gallery"
+          android:title="@string/menu_theme"
+          android:showAsAction="ifRoom" />
     <item android:id="@+id/menu_revert"
           android:icon="@drawable/ic_menu_revert"
           android:title="@string/menu_revert" />

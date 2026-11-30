@@ -406,6 +406,8 @@ final class NoteTheme {
         int background = background(theme);
 
         applyStatusBar(activity, theme);
+        // 编辑页的导航栏同样跟随主题（此前漏了这一步，导致夜间/护眼下仍是白栏）
+        applyActionBar(activity, theme);
 
         if (editorRoot != null) {
             editorRoot.setBackgroundColor(background);

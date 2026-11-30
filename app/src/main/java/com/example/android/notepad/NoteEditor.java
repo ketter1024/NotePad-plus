@@ -563,8 +563,50 @@ public class NoteEditor extends Activity {
         } else if (id == R.id.menu_editor_category) {
             // 【扩展 B】选择分类
             pickCategory();
+        } else if (id == R.id.menu_editor_theme) {
+            // 【扩展 C】编辑页内直接切换阅读背景主题
+            pickTheme();
         }
         return super.onOptionsItemSelected(item);
+    }
+
+    /**
+     * 【扩展 C】在编辑页内切换阅读背景主题（白天 / 夜间 / 护眼）。
+     *
+     * <p>此前只能退回列表页修改主题，这里补上编辑页入口：选中后立即应用到
+     * 当前编辑页（内容区 + 导航栏 + 状态栏一起变），并持久化，
+     * 回到列表页时也是同一主题。</p>
+     */
+    private void pickTheme() {
+        final int[] themes = { NoteTheme.DAY, NoteTheme.NIGHT, NoteTheme.EYE };
+        final int current = NoteTheme.current(this);
+        String[] labels = new String[themes.length];
+        int checked = 0;
+        for (int i = 0; i < themes.length; i++) {
+            labels[i] = NoteTheme.name(this, themes[i]) + " · " + NoteTheme.tip(this, themes[i]);
+            if (themes[i] == current) {
+                checked = i;
+            }
+        }
+
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(R.string.theme_title)
+                .setSingleChoiceItems(labels, checked,
+                        new android.content.DialogInterface.OnClickListener() {
+                            @Override
+                            public void onClick(android.content.DialogInterface dialog, int which) {
+                                NoteTheme.save(NoteEditor.this, themes[which]);
+                                // 立即套用到当前编辑页（含导航栏/状态栏）
+                                applyColor(mColorIndex);
+                                dialog.dismiss();
+                                android.widget.Toast.makeText(NoteEditor.this,
+                                        getString(R.string.theme_changed,
+                                                NoteTheme.name(NoteEditor.this, themes[which])),
+                                        android.widget.Toast.LENGTH_SHORT).show();
+                            }
+                        })
+                .setNegativeButton(R.string.dialog_cancel, null)
+                .show();
     }
 
 //BEGIN_INCLUDE(paste)
